@@ -21,7 +21,7 @@ V SensorPanel Manageri vyber **Registry Value DW1**. Nastav napríklad:
 
 V tejto vetve nie je pribalená predkompilovaná DLL. Pôvodný binárny súbor patril staršej verzii pluginu, preto bol z adaptačnej vetvy odstránený. Nepoužívaj ho ako hotový RP2350 plugin.
 
-1. Skopíruj `FanControl.Plugins.dll` z hlavného priečinka svojej inštalácie Fan Control do priečinka `Sources`.
+1. Otvor priečinok tej inštalácie Fan Control, v ktorej budeš plugin používať. Skopíruj z nej `FanControl.Plugins.dll` do priečinka `Sources`. **Musí ísť o DLL z rovnakej verzie Fan Control, pre ktorú plugin kompiluješ.** Nepoužívaj súbor z inej alebo staršej inštalácie.
 2. Spusti `CompilerScript.bat` z priečinka `Sources`.
 3. Výsledná DLL bude v `..\FanControl.CustomLoop\FanControl.CustomLoop.dll`.
 4. Pred výmenou pluginu úplne ukonči Fan Control a zazálohuj pôvodnú DLL.
@@ -47,7 +47,7 @@ Overená lokálna zostava:
 - Veľkosť: 7 168 bajtov
 - SHA-256: `e1a6d98eb489fd3042d952895b2f1e4b7a2ff830e7b5041ef4ba5de5866c0f21`
 
-DLL nie je pribalená v repozitári. Každý používateľ si ju má zostaviť proti svojej nainštalovanej verzii Fan Control, pretože `FanControl.Plugins.dll` je závislosť špecifická pre verziu. Uvedený hash slúži na identifikáciu zostavy overenej autorom, nie ako univerzálne kompatibilný binárny balík.
+DLL nie je pribalená v repozitári. Každý používateľ si ju má zostaviť proti svojej nainštalovanej verzii Fan Control. `FanControl.Plugins.dll` musí byť skopírovaná z presne tej inštalácie Fan Control, pre ktorú sa kompiluje; nejde o všeobecnú ani spätne/základne kompatibilnú knižnicu. Uvedený hash slúži na identifikáciu zostavy overenej autorom, nie ako univerzálne kompatibilný binárny balík.
 
 ## Súvisiaci hardvérový projekt
 
