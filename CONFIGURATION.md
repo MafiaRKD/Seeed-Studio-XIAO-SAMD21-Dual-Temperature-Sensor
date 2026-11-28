@@ -48,7 +48,7 @@ At plugin initialization, the old `Str1` string value is deleted from the same A
 
 ## 5. Build from source
 
-1. Copy `FanControl.Plugins.dll` from the local Fan Control installation to the `Sources` directory. It is not included because it is tied to the installed Fan Control version.
+1. Open the installation folder of the exact Fan Control version where the plugin will run. Copy `FanControl.Plugins.dll` from that folder into `Sources/`. **The DLL must come from the same Fan Control version you are compiling for.** Do not reuse a copy from another version. It is not included in this repository because it is tied to the installed Fan Control version.
 2. Run `Sources/CompilerScript.bat`.
 3. The compiled DLL is written to `FanControl.CustomLoop/FanControl.CustomLoop.dll`.
 4. Close Fan Control completely, back up the installed DLL, replace it, and restart Fan Control.
