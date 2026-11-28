@@ -1,103 +1,69 @@
-# Hardware Monitoring Configuration Guide
+# Fan Control, RTSS and AIDA64 configuration
 
-This guide walks you through configuring **FanControl** and **MSI Afterburner / RivaTuner Statistics Server (RTSS)** to read the dual-temperature sensor data from your Arduino.
+This guide describes the Windows-side setup for the modified single-Coolant plugin. The original hardware guide and wiring diagram in this repository refer to the Seeed Studio XIAO SAMD21; for the RP2350-One hardware, thermistor wiring and firmware, use the companion `RP2350-Coolant-Sensor` project.
 
----
+## 1. Set the serial COM port
 
-## FanControl Instructions
+The plugin reads the user or system environment variable `SENSOR_COM_PORT`.
 
-The custom plugin works as the "Master" reader. It reads the raw JSON serial stream from the Arduino, maps the temperatures to FanControl cards, and forwards them to Windows Performance Counters.
+1. Open **Edit the system environment variables** from the Windows Start menu.
+2. Select **Environment Variables**.
+3. Under **User variables**, create or update `SENSOR_COM_PORT`.
+4. Set its value to the RP2350 USB serial port, for example `COM7`.
+5. Restart Fan Control after changing the variable.
 
-### 1. Set the Environment Variable
-The plugin needs to know which COM port your Arduino is connected to.
-1. Open the Windows Start Menu, search for **"Edit the system environment variables"**, and open it.
-2. Click the **Environment Variables...** button.
-3. Under **User variables** (or System variables), click **New...**.
-4. Set the **Variable name** to `SENSOR_COM_PORT`.
-5. Set the **Variable value** to your Arduino's COM port (e.g., `COM3`).
-6. Click **OK** to save.
+Only one application can own the serial COM port at a time. Close Arduino Serial Monitor or any other terminal that may have opened it before starting Fan Control.
 
-### 2. Deploy the Plugin DLL
-1. Locate the compiled `FanControl.CustomLoop.dll` in this repository under the `FanControl.CustomLoop/` directory.
-2. Copy `FanControl.CustomLoop.dll` and paste it into your FanControl installation's **Plugins** folder (usually located at `C:\Program Files (x86)\FanControl\Plugins\`).
+## 2. Install the plugin
 
-### 3. Run FanControl
-1. Start **FanControl.exe**.
-2. Go to your sensor cards. You should see two new temperature sensors named **Ambient** and **Coolant** displaying the correct real-time temperatures.
+1. Build the plugin from source using section 5 below. Copy the generated `FanControl.CustomLoop.dll` from `FanControl.CustomLoop/` to the Fan Control `Plugins` directory (the exact location depends on the installation and plugin packaging).
+2. Make sure the DLL is unblocked in Windows file Properties if it was downloaded from the Internet.
+3. Start Fan Control and confirm that one temperature sensor named **Coolant** appears.
 
-*Note: If you already had FanControl open, restart it so the plugin loads and detects the environment variable.*
+The serial protocol is 9600 baud and expects a JSON line such as:
 
----
+```json
+{"temp2":25.34}
+```
 
-## MSI Afterburner & RTSS Instructions
+## 3. Windows Performance Counter for MSI Afterburner / RTSS
 
-MSI Afterburner reads the temperature data from the custom Windows Performance Counters created by the plugin, divides them by 100 to restore decimals, and displays them in the RTSS overlay.
+The plugin retains the performance counter `ArduinoSensors\Temp2`. The raw value is temperature × 100, preserving two decimal places for consumers that apply a divider of 100.
 
-### 1. Initialize Performance Counters (First Time Only)
-You must register the custom performance counters in Windows so they are readable by system utilities.
-1. Open **PowerShell** as **Administrator** (Right-click -> Run as Administrator).
-2. If you have any old versions of the counters registered, delete them first:
-   ```powershell
-   [System.Diagnostics.PerformanceCounterCategory]::Delete("ArduinoSensors")
-   ```
-3. Run the counter creation script from the repository's `Sources` directory:
-   ```powershell
-   powershell.exe -ExecutionPolicy Bypass -File "C:\path\to\repository\Sources\CreateCounters.ps1"
-   ```
-4. Confirm registration by running:
-   ```powershell
-   [System.Diagnostics.PerformanceCounterCategory]::New('ArduinoSensors').GetCounters() | Select-Object CounterName, CounterHelp, CounterType
-   ```
-   *Verify that you see `Temp1` and `Temp2` listed.*
+Run `Sources/CreateCounters.ps1` in an elevated PowerShell window only when the category needs to be created or rebuilt. **Important:** the script explicitly asks for confirmation before deleting and recreating the entire `ArduinoSensors` category. Deletion removes all counters in that category, not only the old `Temp1` counter.
 
-### 2. Configure PerfCounter.dll in MSI Afterburner
-1. Open **MSI Afterburner** and click the **Settings** (gear) icon.
-2. Navigate to the **Monitoring** tab.
-3. Click the **"..."** button next to **"Active hardware monitoring graphs"** to open the active plugins dialog.
-4. Click on the **PerfCounter.dll** row. You should see a check mark icon appear to the left of the `PerfCounter.dll` text (enabling the plugin), then click the **Setup** button at the bottom.
-5. In the **Setup PerfCounter.dll plugin** window, click the **Add** button at the bottom.
-   * In the **Add performance counter** pop-up window, locate and expand **`ArduinoSensors`**.
-   * Select **`Temp1`** and click **OK**.
-   * Click the **Add** button again, locate **`ArduinoSensors`**, select **`Temp2`**, and click **OK**.
-   * *This imports both raw counter templates into your active data sources list.*
-6. Select the **`Temp1`** row (which may initially be named `SingleInstance` under the "Name" column) in your Active data sources list and configure its properties at the bottom:
-   * **Object name:** `ArduinoSensors` (prepopulated)
-   * **Instance name or index:** *(Leave completely blank)*
-   * **Counter name:** `Temp1` (prepopulated)
-   * **Name:** Change `SingleInstance` to **`Ambient`**
-   * **Units:** Type **`°C`** (or just `C`)
-   * **Format:** Leave **blank** to display as a rounded integer (recommended for a cleaner, compact overlay), or type **`%.2f`** if you prefer displaying two decimal places (e.g. `22.66`).
-   * **Divider:** Change `1` to **`100`** *(This scales the raw integer value back to decimal form)*
-7. Select the **`Temp2`** row in the Active data sources list and configure it as follows:
-   * **Object name:** `ArduinoSensors` (prepopulated)
-   * **Instance name or index:** *(Leave completely blank)*
-   * **Counter name:** `Temp2` (prepopulated)
-   * **Name:** Change `SingleInstance` to **`Coolant`**
-   * **Units:** Type **`°C`** (or just `C`)
-   * **Format:** Leave **blank** to display as a rounded integer (recommended), or type **`%.2f`** for two decimal places.
-   * **Divider:** Change `1` to **`100`**
-8. Click **OK** to save and exit the plugin configuration windows.
-9. Back in the main **Monitoring** settings tab, scroll through the list of active hardware monitoring graphs.
-10. **Uncheck** any unnecessary graphs that may have been imported by the Performance Counter plugin by default (e.g. `HDD1 usage`, `HDD1 read rate`, etc.) to keep your monitoring list clean.
-11. Locate **`Ambient`** and **`Coolant`** in the list and ensure the checkbox next to both names is **checked** to enable active monitoring.
-12. Click the **Apply** button at the bottom of the MSI Afterburner properties window to save your active graph selections.
+In MSI Afterburner, enable `PerfCounter.dll`, add `ArduinoSensors\Temp2`, set the display name to `Coolant`, unit to `°C`, and divider to `100` if you want the original decimal scaling. Enable **Show in On-Screen Display** as required by your RTSS layout.
 
-### 3. Enable Graphs and Group OSD Elements
-1. In the main **Monitoring** settings tab, scroll down to find your new **Ambient** and **Coolant** graphs.
-2. **Check the box** next to both names to activate their monitoring.
-3. Select **Ambient**:
-   * Check **"Show in On-Screen Display"**.
-   * Under **OSD Group Name**, type **`Loop Temps`** (or your custom overlay pill group name).
-4. Select **Coolant**:
-   * Check **"Show in On-Screen Display"**.
-   * Set **OSD Group Name** to the **exact same name** (`Loop Temps`).
-5. Click **Apply** and **OK**.
+## 4. AIDA64 SensorPanel numeric import
 
-Your in-game overlay (RTSS) will now render the grouped temperatures together as a single floating pill overlay!
+The plugin writes the current temperature to the current user's registry:
 
----
+`HKEY_CURRENT_USER\Software\FinalWire\AIDA64\ImportValues\DW1`
+
+The registry value type is `DWORD`. The value is rounded to a whole degree using midpoint-away-from-zero rounding. This is intentional: thresholds such as 20 / 30 / 35 / 40 / 45 °C can be configured directly in SensorPanel without a scaling factor.
+
+In AIDA64 SensorPanel Manager, add a **Registry Value** item and select `DW1`. Use a label such as `Coolant` and unit `°C`. Keep the desired bar thresholds in whole degrees. The decimal value remains available in Fan Control and the performance counter; the AIDA64 `DW1` import is intentionally integer-valued.
+
+At plugin initialization, the old `Str1` string value is deleted from the same AIDA64 import key so a stale text-based value is not left beside `DW1`.
+
+## 5. Build from source
+
+1. Open the installation folder of the exact Fan Control version where the plugin will run. Copy `FanControl.Plugins.dll` from that folder into `Sources/`. **The DLL must come from the same Fan Control version you are compiling for.** Do not reuse a copy from another version. It is not included in this repository because it is tied to the installed Fan Control version.
+2. Run `Sources/CompilerScript.bat`.
+3. The compiled DLL is written to `FanControl.CustomLoop/FanControl.CustomLoop.dll`.
+4. Close Fan Control completely, back up the installed DLL, replace it, and restart Fan Control.
+
+For Slovak notes, see `Sources/README_BUILD_SK.md`.
+
+## 6. Sensor fault and communication loss
+
+The RP2350 firmware sends `{"temp2":100.0}` when it detects an invalid or disconnected thermistor. The plugin treats this as a numeric temperature and forwards it to Fan Control, the Performance Counter and AIDA64. It does not independently decide how fast the fans should run. Configure and verify a safe fan-control response to this high value.
+
+A USB serial communication loss is different from a thermistor fault. The current plugin has no communication timeout that replaces a stale reading with a fault value; the last received sensor value may remain visible until communication resumes or Fan Control is restarted. Do not rely on the plugin alone as a hardware safety interlock.
 
 ## Troubleshooting
 
-* **Values show as 0 or N/A in Afterburner:** If you created or updated the performance counters while FanControl was running, the C# plugin may have failed to connect to them. **Restart FanControl** to force the plugin to reconnect to the new counters.
-* **COM Port is Busy:** Ensure no other application (like the Arduino IDE Serial Monitor) is reading from the designated COM port, as serial channels only allow one active reader.
+- **No sensor appears:** confirm `SENSOR_COM_PORT`, verify the COM port in Device Manager, and ensure no other program has opened it. Restart Fan Control after changing the environment variable.
+- **Fan Control starts before the RP2350 COM port exists:** reconnect the board and restart Fan Control after Windows has enumerated the serial device.
+- **RTSS shows 0 or N/A:** confirm the `ArduinoSensors\Temp2` category/counter exists and restart Fan Control after creating it.
+- **AIDA64 does not update:** confirm SensorPanel reads the `DW1` registry value under the current Windows user account and that the plugin is receiving valid `temp2` lines.

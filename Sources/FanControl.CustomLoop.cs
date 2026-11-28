@@ -2,46 +2,42 @@ using System;
 using System.IO.Ports;
 using System.Diagnostics;
 using System.Globalization;
+using Microsoft.Win32;
 using FanControl.Plugins;
 
 namespace FanControl.CustomLoop
 {
     public class ArduinoLoopPlugin : IPlugin, IDisposable
     {
-        private SerialPort _port;
-        private string _latestData;
-        private TempSensor _temp1Sensor;
-        private TempSensor _temp2Sensor;
+        private const string AidaRegistryPath = @"Software\FinalWire\AIDA64\ImportValues";
+        private const string AidaValueName = "DW1";
+        private const string OldAidaStringValueName = "Str1";
 
-        private PerformanceCounter _pcTemp1;
+        private SerialPort _port;
+        private TempSensor _coolantSensor;
         private PerformanceCounter _pcTemp2;
 
-        // C# 5.0 compatible property getter
-        public string Name
-        {
-            get { return "Arduino Loop"; }
-        }
+        public string Name { get { return "Arduino Loop"; } }
 
         public void Initialize()
         {
             string com = Environment.GetEnvironmentVariable("SENSOR_COM_PORT");
             if (string.IsNullOrEmpty(com))
-            {
                 throw new Exception("SENSOR_COM_PORT environment variable is not set!");
-            }
 
-            // The ID stays temp1/temp2 to match your Arduino's JSON output, 
-            // but the Display Name becomes much cleaner for your FanControl cards.
-            _temp1Sensor = new TempSensor("temp1", "Ambient");
-            _temp2Sensor = new TempSensor("temp2", "Coolant");
+            _coolantSensor = new TempSensor("temp2", "Coolant");
 
-            // Connect to the Windows Performance Counters for RTSS
+            try { _pcTemp2 = new PerformanceCounter("ArduinoSensors", "Temp2", false); }
+            catch { _pcTemp2 = null; }
+
             try
             {
-                _pcTemp1 = new PerformanceCounter("ArduinoSensors", "Temp1", false);
-                _pcTemp2 = new PerformanceCounter("ArduinoSensors", "Temp2", false);
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(AidaRegistryPath))
+                {
+                    if (key != null) key.DeleteValue(OldAidaStringValueName, false);
+                }
             }
-            catch { /* Silently ignore if RTSS counters aren't created yet */ }
+            catch { }
 
             InitializeSerialPort(com);
         }
@@ -56,86 +52,88 @@ namespace FanControl.CustomLoop
 
         private void DataReceived(object sender, SerialDataReceivedEventArgs e)
         {
-            if (_port != null && _port.IsOpen)
+            if (_port == null || !_port.IsOpen) return;
+            try
             {
-                try
+                string line = _port.ReadLine();
+                if (!string.IsNullOrEmpty(line)) ParseAndUpdateData(line.Trim());
+            }
+            catch { }
+        }
+
+        private void ParseAndUpdateData(string data)
+        {
+            if (string.IsNullOrEmpty(data)) return;
+            string cleanData = data.Replace("{", "").Replace("}", "").Replace("\"", "");
+            string[] parts = cleanData.Split(',');
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string[] kvp = parts[i].Split(':');
+                if (kvp.Length != 2 || kvp[0].Trim() != "temp2") continue;
+
+                float temperature;
+                if (!float.TryParse(kvp[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out temperature)) return;
+                if (float.IsNaN(temperature) || float.IsInfinity(temperature)) return;
+
+                _coolantSensor.SetValue(temperature);
+                if (_pcTemp2 != null)
                 {
-                    // C# 5.0 compatible null check
-                    string line = _port.ReadLine();
-                    if (line != null)
-                    {
-                        _latestData = line.Trim();
-                        ParseAndUpdateData();
-                    }
+                    try { _pcTemp2.RawValue = (long)(temperature * 100.0f); }
+                    catch { }
                 }
-                catch { /* Catch serial read overlaps */ }
+                WriteAida64Value(temperature);
+                return;
             }
         }
 
-        private void ParseAndUpdateData()
+        private void WriteAida64Value(float temperature)
         {
-            if (string.IsNullOrEmpty(_latestData)) return;
-
-            // Ultra-lightweight JSON parse bypassing heavy dependencies
-            string cleanData = _latestData.Replace("{", "").Replace("}", "").Replace("\"", "");
-            string[] parts = cleanData.Split(',');
-
-            float temp1 = float.NaN;
-            float temp2 = float.NaN;
-
-            foreach (string part in parts)
+            try
             {
-                string[] kvp = part.Split(':');
-                if (kvp.Length == 2)
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(AidaRegistryPath))
                 {
-                    // C# 5.0 requires out variables to be declared beforehand
-                    float parsedVal;
-                    if (kvp[0] == "temp1" && float.TryParse(kvp[1], NumberStyles.Float, CultureInfo.InvariantCulture, out parsedVal))
-                        temp1 = parsedVal;
-                    if (kvp[0] == "temp2" && float.TryParse(kvp[1], NumberStyles.Float, CultureInfo.InvariantCulture, out parsedVal))
-                        temp2 = parsedVal;
+                    if (key != null)
+                    {
+                        int value = checked((int)Math.Round(temperature, MidpointRounding.AwayFromZero));
+                        key.SetValue(AidaValueName, value, RegistryValueKind.DWord);
+                    }
                 }
             }
-
-            if (!float.IsNaN(temp1))
-            {
-                _temp1Sensor.SetValue(temp1);
-                if (_pcTemp1 != null) { try { _pcTemp1.RawValue = (long)(temp1 * 100); } catch { } }
-            }
-
-            if (!float.IsNaN(temp2))
-            {
-                _temp2Sensor.SetValue(temp2);
-                if (_pcTemp2 != null) { try { _pcTemp2.RawValue = (long)(temp2 * 100); } catch { } }
-            }
+            catch { }
         }
 
         public void Load(IPluginSensorsContainer container)
         {
-            container.TempSensors.Add(_temp1Sensor);
-            container.TempSensors.Add(_temp2Sensor);
+            container.TempSensors.Add(_coolantSensor);
         }
 
-        public void Close()
-        {
-            Dispose();
-        }
+        public void Close() { Dispose(); }
 
         public void Dispose()
         {
             if (_port != null)
             {
-                if (_port.IsOpen) _port.Close();
-                _port.Dispose();
+                try
+                {
+                    _port.DataReceived -= DataReceived;
+                    if (_port.IsOpen) _port.Close();
+                    _port.Dispose();
+                }
+                catch { }
+                _port = null;
             }
-            if (_pcTemp1 != null) _pcTemp1.Dispose();
-            if (_pcTemp2 != null) _pcTemp2.Dispose();
+            if (_pcTemp2 != null)
+            {
+                try { _pcTemp2.Dispose(); }
+                catch { }
+                _pcTemp2 = null;
+            }
         }
     }
 
     public class TempSensor : IPluginSensor
     {
-        // C# 5.0 requires a private setter for auto-properties
         public string Id { get; private set; }
         public string Name { get; private set; }
         public float? Value { get; private set; }
@@ -143,14 +141,10 @@ namespace FanControl.CustomLoop
         public TempSensor(string id, string displayName)
         {
             Id = id;
-            Name = displayName; 
+            Name = displayName;
         }
 
-        public void SetValue(float val)
-        {
-            Value = val;
-        }
-
+        public void SetValue(float value) { Value = value; }
         public void Update() { }
     }
 }

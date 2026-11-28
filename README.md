@@ -1,71 +1,45 @@
-# Seeed-Studio-XIAO-SAMD21-Dual-Temperature-Sensor
+# Coolant temperature monitoring with Fan Control and AIDA64
 
-This is a custom hardware monitoring plugin project for the Seeed Studio XIAO SAMD21 microcontroller reading two temperature sensors: one for a custom water cooling loop (**Coolant**) and one for room temperature (**Ambient**).
+This repository is a modified fork of [gmoorec/Seeed-Studio-XIAO-SAMD21-Dual-Temperature-Sensor](https://github.com/gmoorec/Seeed-Studio-XIAO-SAMD21-Dual-Temperature-Sensor), which is itself based on [Naata/Trinket-M0-liquid-temperature-sensor](https://github.com/Naata/Trinket-M0-liquid-temperature-sensor).
 
-The microcontroller parses the thermistor readings and streams them over a serial USB COM port. This repository provides a custom, lightweight, zero-dependency C# plugin for FanControl that reads the serial COM port as the master reader and simultaneously publishes the data to Windows Performance Counters, allowing MSI Afterburner and RTSS to render the temperatures in-game.
+The original project supports two thermistors (Ambient and Coolant) on a Seeed Studio XIAO SAMD21. This fork keeps the original Fan Control serial-plugin approach and its Windows Performance Counter output, but adapts the plugin for a single coolant sensor supplied by a Waveshare RP2350-One and adds a numeric AIDA64 registry export.
 
-## Features
-* **Zero-Dependency Parser:** A streamlined string parser replaces bulky JSON libraries for low overhead.
-* **FanControl Integration:** Drive custom Delta-T curves for pump and fans natively.
-* **In-Game Overlay:** Windows Performance Counters integration feeds values directly into MSI Afterburner / RTSS.
-* **Native Windows Compiler:** Compile the C# plugin directly on your machine without installing Visual Studio.
+## What this fork changes
 
----
+- Fan Control exposes only **Coolant** (`temp2`). The Ambient sensor is removed.
+- Serial input remains 9600 baud and reads the firmware's JSON line, for example `{"temp2":25.34}`.
+- The Windows Performance Counter `ArduinoSensors\Temp2` is retained for MSI Afterburner / RTSS compatibility. Its raw value is temperature × 100.
+- The plugin writes the rounded whole-degree temperature to `HKCU\Software\FinalWire\AIDA64\ImportValues` as the `DW1` DWORD value.
+- The obsolete AIDA64 `Str1` string value is deleted at plugin initialization so that an old text value is not left behind.
 
-## Previews
+Fan Control retains the decimal temperature. AIDA64 receives a rounded integer by design, allowing SensorPanel thresholds such as 20 / 30 / 35 / 40 / 45 °C to be used directly.
 
-### FanControl Custom Sensors & Delta-T Curves
-![FanControl Setup](assets/fancontrol_setup.png)
+## Repository contents
 
-### RTSS Floating Pill Overlay (In-Game)
-*(Displayed at the top center of the screen)*
-![RTSS Overlay](assets/rtss_overlay.png)
+- `Sources/FanControl.CustomLoop.cs` – modified Fan Control plugin source.
+- `Sources/CompilerScript.bat` – native Windows C# compilation script.
+- `Sources/CreateCounters.ps1` – creates the single `Temp2` performance counter. **Warning:** it deletes and recreates the project-specific `ArduinoSensors` category after explicit confirmation; this removes every counter in that category.
+- `Sources/README_BUILD_SK.md` – Slovak build and AIDA64 notes.
+- `CONFIGURATION.md` – Windows-side Fan Control, RTSS and AIDA64 guide. The original hardware description and wiring diagram still refer to XIAO SAMD21; use the companion RP2350 project for actual RP2350 wiring and firmware.
+- `LICENSE` – original MIT license notice retained from the upstream project.
 
----
+A prebuilt `FanControl.CustomLoop.dll` is intentionally **not included** in this adaptation branch. The previous binary belonged to the older plugin version and must not be distributed as though it matched the updated source. Build a matching DLL locally using the `FanControl.Plugins.dll` from the **same Fan Control installation and version that will load the compiled plugin**. Do not use a copy from another Fan Control version. This dependency is intentionally not redistributed because it is version-specific.
 
-## Repository Architecture
-* `arduino_sketch/`: Firmware sketch for the Seeed Studio XIAO SAMD21.
-* `FanControl.CustomLoop/`: Pre-compiled plugin library (`FanControl.CustomLoop.dll`).
-* `Sources/`: C# source code, the Performance Counter installation script (`CreateCounters.ps1`), and the native compilation batch script (`CompilerScript.bat`).
-* `assets/`: Preview screenshots.
+## Build
 
----
+1. Open the installation directory of the exact Fan Control version where you intend to use the plugin. Copy its `FanControl.Plugins.dll` into `Sources/`. Do not use an older or newer copy from another installation. This dependency is intentionally not redistributed because it is version-specific.
+2. Run `CompilerScript.bat` from the `Sources` directory.
+3. The output is written to `FanControl.CustomLoop/FanControl.CustomLoop.dll`.
+4. Close Fan Control completely, back up the installed plugin, replace it, then restart Fan Control.
 
-## Setup & Configuration
-For complete step-by-step setup instructions for setting environment variables, installing the performance counters, and configuring MSI Afterburner / RTSS, please read our [CONFIGURATION.md](CONFIGURATION.md) guide.
+See `Sources/README_BUILD_SK.md` for the Slovak build notes and AIDA64 setup.
 
----
+The source was locally compiled and tested by the repository owner with Fan Control v286. The tested local DLL was 7,168 bytes (SHA-256: `e1a6d98eb489fd3042d952895b2f1e4b7a2ff830e7b5041ef4ba5de5866c0f21`). This hash identifies that particular local build; it is not a downloadable release binary or a guarantee of compatibility with other Fan Control versions.
 
-## PART 1. The Sensors
+## Related hardware project
 
-Most watercooling temp sensors are 10k Ohm thermistors. This setup was built using:
-* [Alphacool Eiszapfen inline temperature sensor | Part #17362](https://shop.alphacool.com/en/shop/controllers-and-sensors/temperature-sensor/17362-alphacool-eiszapfen-temperature-sensor-g1/4-ig/ig-with-ag-adapter-chrome)
-* [Alphacool Eiszapfen temperature sensor plug | Part #17364](https://shop.alphacool.com/en/shop/controllers-and-sensors/temperature-sensor/17364-alphacool-eiszapfen-temperature-sensor-plug-g1/4-chrome)
+The RP2350 board firmware, thermistor wiring, LED status behavior and hardware-specific setup are documented in the companion repository: [MafiaRKD/RP2350-Coolant-Sensor](https://github.com/MafiaRKD/RP2350-Coolant-Sensor).
 
-For both, Alphacool provides the same [Thermistor Datasheet](https://www.alphacool.com/download/kOhm_Sensor_Table_Alphacool.pdf) which is useful to tune the calculated resistance values and improve accuracy. It also means that the parts can be connected to either port on the PCB.
+## Attribution
 
-*Tip on improving accuracy: Instead of assuming 10k resistors are exactly 10k, measure their actual value with a multimeter and use that as the reference in your code. It will be near 10k, but having a truer reference removes variations in measurement.*
-
----
-
-## PART 2. Microcontroller
-
-I opted for the Seeed Studio XIAO SAMD21. Just like the Adafruit Trinket M0, it can:
-* Natively output serial via USB (which is great for splicing motherboards' internal USB2 headers).
-* Be recognized in Windows as a standard COM device.
-
----
-
-## PART 3. Assembly
-1. Solder gold pins to the Seeed Studio XIAO SAMD21.
-2. Wire as per the diagram below:
-
-### Wiring Diagram
-![Wiring Diagram](circuit.png)
-
-*(Created with [Circuit Diagram](https://www.circuit-diagram.org))*
-
-### Explanation
-As this microcontroller is unable to measure resistance directly, a voltage divider is used to measure the voltage and calculate the resistance at the junction between the resistor and the thermistor.
-
-Use the **3.3V Pin** (not the 5V Pin). This microcontroller's logic is 3.3V based. Using the 5V supply will result in skewed measurements (e.g. water that is hot to the touch at ~50°C showing up in the range of 30°C).
+This repository preserves the original MIT license and attribution. Original work is credited to Naata and the intervening fork to gmoorec. The RP2350 adaptation and AIDA64 numeric registry integration are additional modifications.
