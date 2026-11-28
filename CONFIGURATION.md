@@ -16,7 +16,7 @@ Only one application can own the serial COM port at a time. Close Arduino Serial
 
 ## 2. Install the plugin
 
-1. Copy `FanControl.CustomLoop.dll` from `FanControl.CustomLoop/` to the Fan Control `Plugins` directory (the exact location depends on the installation and plugin packaging).
+1. Build the plugin from source using section 5 below. Copy the generated `FanControl.CustomLoop.dll` from `FanControl.CustomLoop/` to the Fan Control `Plugins` directory (the exact location depends on the installation and plugin packaging).
 2. Make sure the DLL is unblocked in Windows file Properties if it was downloaded from the Internet.
 3. Start Fan Control and confirm that one temperature sensor named **Coolant** appears.
 
@@ -54,6 +54,12 @@ At plugin initialization, the old `Str1` string value is deleted from the same A
 4. Close Fan Control completely, back up the installed DLL, replace it, and restart Fan Control.
 
 For Slovak notes, see `Sources/README_BUILD_SK.md`.
+
+## 6. Sensor fault and communication loss
+
+The RP2350 firmware sends `{"temp2":100.0}` when it detects an invalid or disconnected thermistor. The plugin treats this as a numeric temperature and forwards it to Fan Control, the Performance Counter and AIDA64. It does not independently decide how fast the fans should run. Configure and verify a safe fan-control response to this high value.
+
+A USB serial communication loss is different from a thermistor fault. The current plugin has no communication timeout that replaces a stale reading with a fault value; the last received sensor value may remain visible until communication resumes or Fan Control is restarted. Do not rely on the plugin alone as a hardware safety interlock.
 
 ## Troubleshooting
 
