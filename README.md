@@ -20,9 +20,10 @@ Fan Control retains the decimal temperature. AIDA64 receives a rounded integer b
 - `Sources/CompilerScript.bat` – native Windows C# compilation script.
 - `Sources/CreateCounters.ps1` – creates the single `Temp2` performance counter. **Warning:** it deletes and recreates the project-specific `ArduinoSensors` category after explicit confirmation; this removes every counter in that category.
 - `Sources/README_BUILD_SK.md` – Slovak build and AIDA64 notes.
-- `FanControl.CustomLoop/` – compiled plugin DLL (the current binary has not yet been replaced; build and test a matching binary before publishing it as the updated release).
 - `CONFIGURATION.md` – Windows-side Fan Control, RTSS and AIDA64 guide. The original hardware description and wiring diagram still refer to XIAO SAMD21; use the companion RP2350 project for actual RP2350 wiring and firmware.
 - `LICENSE` – original MIT license notice retained from the upstream project.
+
+A prebuilt `FanControl.CustomLoop.dll` is intentionally **not included** in this adaptation branch. The previous binary belonged to the older plugin version and must not be distributed as though it matched the updated source. Build a matching DLL locally using the version-specific `FanControl.Plugins.dll` from your Fan Control installation.
 
 ## Build
 
@@ -35,7 +36,7 @@ See `Sources/README_BUILD_SK.md` for the Slovak build notes and AIDA64 setup.
 
 ## Related hardware project
 
-The RP2350 board firmware, thermistor wiring, LED status behavior and hardware-specific setup belong in the companion repository: `MafiaRKD/RP2350-Coolant-Sensor` (planned).
+The RP2350 board firmware, thermistor wiring, LED status behavior and hardware-specific setup are documented in the companion repository: [MafiaRKD/RP2350-Coolant-Sensor](https://github.com/MafiaRKD/RP2350-Coolant-Sensor).
 
 ## Attribution
 
