@@ -23,16 +23,18 @@ Fan Control retains the decimal temperature. AIDA64 receives a rounded integer b
 - `CONFIGURATION.md` – Windows-side Fan Control, RTSS and AIDA64 guide. The original hardware description and wiring diagram still refer to XIAO SAMD21; use the companion RP2350 project for actual RP2350 wiring and firmware.
 - `LICENSE` – original MIT license notice retained from the upstream project.
 
-A prebuilt `FanControl.CustomLoop.dll` is intentionally **not included** in this adaptation branch. The previous binary belonged to the older plugin version and must not be distributed as though it matched the updated source. Build a matching DLL locally using the version-specific `FanControl.Plugins.dll` from your Fan Control installation.
+A prebuilt `FanControl.CustomLoop.dll` is intentionally **not included** in this adaptation branch. The previous binary belonged to the older plugin version and must not be distributed as though it matched the updated source. Build a matching DLL locally using the `FanControl.Plugins.dll` from the **same Fan Control installation and version that will load the compiled plugin**. Do not use a copy from another Fan Control version. This dependency is intentionally not redistributed because it is version-specific.
 
 ## Build
 
-1. Copy `FanControl.Plugins.dll` from the installed Fan Control directory into `Sources/`. This dependency is intentionally not redistributed because it is version-specific.
+1. Open the installation directory of the exact Fan Control version where you intend to use the plugin. Copy its `FanControl.Plugins.dll` into `Sources/`. Do not use an older or newer copy from another installation. This dependency is intentionally not redistributed because it is version-specific.
 2. Run `CompilerScript.bat` from the `Sources` directory.
 3. The output is written to `FanControl.CustomLoop/FanControl.CustomLoop.dll`.
 4. Close Fan Control completely, back up the installed plugin, replace it, then restart Fan Control.
 
 See `Sources/README_BUILD_SK.md` for the Slovak build notes and AIDA64 setup.
+
+The source was locally compiled and tested by the repository owner with Fan Control v286. The tested local DLL was 7,168 bytes (SHA-256: `e1a6d98eb489fd3042d952895b2f1e4b7a2ff830e7b5041ef4ba5de5866c0f21`). This hash identifies that particular local build; it is not a downloadable release binary or a guarantee of compatibility with other Fan Control versions.
 
 ## Related hardware project
 
