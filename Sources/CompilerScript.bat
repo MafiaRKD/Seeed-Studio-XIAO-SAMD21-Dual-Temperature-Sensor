@@ -18,9 +18,7 @@ if not exist "FanControl.Plugins.dll" (
     exit /b
 )
 
-if not exist "..\FanControl.CustomLoop" (
-    mkdir "..\FanControl.CustomLoop"
-)
+if not exist "..\FanControl.CustomLoop" mkdir "..\FanControl.CustomLoop"
 
 echo Compiling...
 if exist %NETSTANDARD% (
@@ -33,7 +31,7 @@ if exist %NETSTANDARD% (
 
 if %ERRORLEVEL% EQU 0 (
     echo.
-    echo SUCCESS! 
+    echo SUCCESS!
     echo File created: ..\FanControl.CustomLoop\FanControl.CustomLoop.dll
     echo Move this DLL to your FanControl\Plugins folder.
 ) else (
