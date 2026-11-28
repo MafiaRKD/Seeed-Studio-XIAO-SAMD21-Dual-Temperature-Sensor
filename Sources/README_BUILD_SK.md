@@ -37,6 +37,18 @@ V tejto vetve nie je pribalená predkompilovaná DLL. Pôvodný binárny súbor 
 
 Očakávaný sériový údaj je napr. `{"temp2":25.34}` pri rýchlosti 9600 baud.
 
+
+## Overenie zostavenia (28. 11. 2026)
+
+Autor projektu zostavil plugin zo zdrojového kódu v tomto repozitári pomocou lokálnej závislosti `FanControl.Plugins.dll` z Fan Control v286 a overil jeho funkčnosť vo Fan Control aj v AIDA64.
+
+Overená lokálna zostava:
+- Názov: `FanControl.CustomLoop.dll`
+- Veľkosť: 7 168 bajtov
+- SHA-256: `e1a6d98eb489fd3042d952895b2f1e4b7a2ff830e7b5041ef4ba5de5866c0f21`
+
+DLL nie je pribalená v repozitári. Každý používateľ si ju má zostaviť proti svojej nainštalovanej verzii Fan Control, pretože `FanControl.Plugins.dll` je závislosť špecifická pre verziu. Uvedený hash slúži na identifikáciu zostavy overenej autorom, nie ako univerzálne kompatibilný binárny balík.
+
 ## Súvisiaci hardvérový projekt
 
 Zapojenie Waveshare RP2350-One, Barrow 10k NTC, firmware a LED signalizácia budú zdokumentované v samostatnom repozitári `MafiaRKD/RP2350-Coolant-Sensor`.
