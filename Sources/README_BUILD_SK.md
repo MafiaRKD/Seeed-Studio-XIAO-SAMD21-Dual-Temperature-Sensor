@@ -19,19 +19,21 @@ V SensorPanel Manageri vyber **Registry Value DW1**. Nastav napríklad:
 
 ## Kompilácia
 
+V tejto vetve nie je pribalená predkompilovaná DLL. Pôvodný binárny súbor patril staršej verzii pluginu, preto bol z adaptačnej vetvy odstránený. Nepoužívaj ho ako hotový RP2350 plugin.
+
 1. Skopíruj `FanControl.Plugins.dll` z hlavného priečinka svojej inštalácie Fan Control do priečinka `Sources`.
 2. Spusti `CompilerScript.bat` z priečinka `Sources`.
 3. Výsledná DLL bude v `..\FanControl.CustomLoop\FanControl.CustomLoop.dll`.
 4. Pred výmenou pluginu úplne ukonči Fan Control a zazálohuj pôvodnú DLL.
 
-`FanControl.Plugins.dll` nie je pribalená, pretože závisí od konkrétnej verzie Fan Control.
+`FanControl.Plugins.dll` nie je pribalená, pretože závisí od konkrétnej verzie Fan Control. Výslednú DLL je potrebné zostaviť a overiť na cieľovej inštalácii Fan Control.
 
 ## Bezpečná výmena
 
 - Úplne ukonči Fan Control vrátane ikony v systémovej oblasti.
 - Zálohuj existujúcu `FanControl.CustomLoop.dll`.
 - Nahraď ju novou DLL v priečinku pluginov Fan Control.
-- Spusti Fan Control a over Coolant. Potom otvor AIDA64 a vyber `Registry Value DW1`.
+- Spusti Fan Control a over Coolant. Potom otvor AIDA64 a vyber `Registry Value DW1`. Pri odpojení NTC firmware odošle `temp2 = 100.0`; over, že tvoja krivka Fan Control na túto hodnotu reaguje bezpečne. Pri strate USB sériovej komunikácie plugin zatiaľ nemá timeout a posledná prijatá hodnota môže zostať zobrazená.
 
 Očakávaný sériový údaj je napr. `{"temp2":25.34}` pri rýchlosti 9600 baud.
 
