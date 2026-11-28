@@ -23,11 +23,11 @@ Fan Control retains the decimal temperature. AIDA64 receives a rounded integer b
 - `CONFIGURATION.md` – Windows-side Fan Control, RTSS and AIDA64 guide. The original hardware description and wiring diagram still refer to XIAO SAMD21; use the companion RP2350 project for actual RP2350 wiring and firmware.
 - `LICENSE` – original MIT license notice retained from the upstream project.
 
-A prebuilt `FanControl.CustomLoop.dll` is intentionally **not included** in this adaptation branch. The previous binary belonged to the older plugin version and must not be distributed as though it matched the updated source. Build a matching DLL locally using the `FanControl.Plugins.dll` from the **same Fan Control installation and version that will load the compiled plugin**. Do not use a copy from another Fan Control version. This dependency is intentionally not redistributed because it is version-specific.
+A prebuilt `FanControl.CustomLoop.dll` is intentionally **not included** in this adaptation branch. The previous binary belonged to the older plugin version and must not be distributed as though it matched the updated source. Build the plugin locally using `FanControl.Plugins.dll` as a compile-time reference. The recommended source is the Fan Control installation where you intend to use the plugin. A copy from another installation can also be used if it exposes a compatible Fan Control plugin API; the installation/version does not have to be physically the same. This dependency is intentionally not redistributed because it is supplied by the user's Fan Control installation.
 
 ## Build
 
-1. Open the installation directory of the exact Fan Control version where you intend to use the plugin. Copy its `FanControl.Plugins.dll` into `Sources/`. Do not use an older or newer copy from another installation. This dependency is intentionally not redistributed because it is version-specific.
+1. Copy `FanControl.Plugins.dll` into `Sources/`. Prefer the copy from the Fan Control installation where you intend to use the plugin. A copy from another installation is acceptable when its plugin API is compatible with the target Fan Control version. If the API differs, compilation may fail or the plugin may not load correctly at runtime.
 2. Run `CompilerScript.bat` from the `Sources` directory.
 3. The output is written to `FanControl.CustomLoop/FanControl.CustomLoop.dll`.
 4. Close Fan Control completely, back up the installed plugin, replace it, then restart Fan Control.
